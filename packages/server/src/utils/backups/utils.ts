@@ -77,6 +77,39 @@ export const getS3Credentials = (destination: Destination) => {
 	return rcloneFlags;
 };
 
+export const getSftpCredentials = (destination: Destination) => {
+	const { sftpHost, sftpPort, sftpUser, sftpPassword, sftpKeyPath } =
+		destination;
+	const rcloneFlags = [
+		`--sftp-host="${sftpHost}"`,
+		`--sftp-port="${sftpPort || "22"}"`,
+		`--sftp-user="${sftpUser}"`,
+	];
+
+	if (sftpPassword) {
+		rcloneFlags.push(`--sftp-pass="${sftpPassword}"`);
+	}
+	if (sftpKeyPath) {
+		rcloneFlags.push(`--sftp-key-file="${sftpKeyPath}"`);
+	}
+
+	return rcloneFlags;
+};
+
+export const getRcloneFlags = (destination: Destination) => {
+	const dtype = destination.destinationType ?? "s3";
+	if (dtype === "sftp") {
+		return {
+			flags: getSftpCredentials(destination),
+			remote: `sftp:${destination.sftpPath || "/"}`,
+		};
+	}
+	return {
+		flags: getS3Credentials(destination),
+		remote: `:s3:${destination.bucket}`,
+	};
+};
+
 export const getPostgresBackupCommand = (
 	database: string,
 	databaseUser: string,
